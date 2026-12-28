@@ -236,7 +236,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tune-list .tc{font:20px/1 var(--f-lcd);color:var(--accent)}
 .tune-list .tp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
 .tune-list .tt{font:12px/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:right;white-space:nowrap}
-.tune-list .tt b{display:block;font-weight:600;font-size:10.5px;color:var(--accent2)}
+.tune .tt .td{display:block;margin-left:auto;padding:0;border:0;background:none;font:600 10.5px/1.2 ui-monospace,Menlo,Consolas,monospace;color:var(--accent2);cursor:pointer;-webkit-appearance:none;appearance:none}
+.tune .tt .td:hover{text-decoration:line-through}
 .tune .tb{-webkit-appearance:none;appearance:none;width:30px;height:26px;padding:0;border-radius:8px;border:1px solid rgba(185,173,220,.45);background:rgba(255,255,255,.06);color:var(--text);font:600 12px/1 var(--f-text);cursor:pointer}
 .tune .tb:hover{background:rgba(255,207,58,.22)}
 .tune .tb.play{width:26px;border-radius:50%}
@@ -378,7 +379,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <section class="sync" id="sync" hidden>
   <h2>Sync tool</h2>
-  <p>Play the song. When a code lights up early or late, press &minus;&frac14; or +&frac14; on its row, then &#9654;&#xFE0E; to hear it again from two seconds before. A verse row moves the whole verse. Changes are saved in this browser and applied at once. When you are done, press &ldquo;Copy timings&rdquo; and send the result.</p>
+  <p>Play the song. When a code lights up early or late, press &minus;&frac14; or +&frac14; on its row, then &#9654;&#xFE0E; to hear it again from two seconds before. A verse row moves the whole verse. The blue figure under a time is how far you moved that code from its default; click it to put the code back. Changes are saved in this browser and applied at once. When you are done, press &ldquo;Copy timings&rdquo; and send the result.</p>
   <div id="tuneHome">
     <div class="tune" id="tune">
       <div class="tune-head"><span>Fine-tune</span><button type="button" id="syncCopy">Copy timings</button></div>
@@ -503,6 +504,13 @@ function loadSync() {
     const sv = JSON.parse(localStorage.getItem('ac_sync_v1') || 'null');
     if (sv) { if (Array.isArray(sv.t) && sv.t.length === N) T = sv.t.map(Number); if (typeof sv.off === 'number') OFF = sv.off; }
   } catch (e) { /* storage may be unavailable */ }
+  let fixed = false;
+  const raw = T.slice(), off5 = raw.map((x, i) => !isFinite(x) || Math.abs(x - T0[i]) > 5);
+  // the old tap bug pushed codes in a chain 0.05 s apart: a code that sits exactly 0.05 s after a stray one is part of that chain
+  for (let i = 1; i < N; i++) if (!off5[i] && off5[i - 1] && Math.abs(raw[i] - raw[i - 1] - .05) < .006) off5[i] = true;
+  T = T.map((x, i) => { if (off5[i]) { fixed = true; return T0[i]; } return x; });
+  for (let i = 1; i < N; i++) if (T[i] <= T[i - 1]) { T[i] = T0[i]; fixed = true; }
+  if (fixed) saveSync();
 }
 function saveSync() { try { localStorage.setItem('ac_sync_v1', JSON.stringify({ off: OFF, t: T })); } catch (e) { /* ignore */ } }
 loadSync();
@@ -1166,8 +1174,9 @@ function tuneBuild() {
     tuneList.appendChild(li); tuneRows.push({ li, tt: li.querySelector('.tt') });
   });
 }
+tuneList.addEventListener('click', ev => { const b = ev.target.closest('.td'); if (!b) return; const i = +b.dataset.i; T[i] = T0[i]; applySync(); });
 function tuneVals() {
-  tuneRows.forEach((r, i) => { const d = +(T[i] - T0[i]).toFixed(2); r.tt.innerHTML = fmtT(ht(i)) + (d ? `<b>${d > 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}</b>` : ''); });
+  tuneRows.forEach((r, i) => { const d = +(T[i] - T0[i]).toFixed(2); r.tt.innerHTML = fmtT(ht(i)) + (d ? `<button type="button" class="td" data-i="${i}" title="Back to the default time">${d > 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}</button>` : ''); });
 }
 function tuneNow(k) {
   tuneRows.forEach((r, i) => r.li.classList.toggle('now', i === k));
@@ -1188,10 +1197,12 @@ function showSync() { const on = location.hash === '#sync'; syncOn = on; syncEl.
 window.addEventListener('load', () => { if (syncOn && innerWidth >= 900) setTimeout(fitView, 80); });
 syncEl.querySelectorAll('button[data-n]').forEach(b => b.addEventListener('click', () => { OFF = +(OFF + parseFloat(b.dataset.n)).toFixed(2); applySync(); }));
 $('#syncTap').addEventListener('pointerdown', ev => {
-  ev.preventDefault(); if (!clock.playing || tapI >= N) return;
-  const v = clock.t - .12 - OFF; T[tapI] = +v.toFixed(2);
-  for (let j = tapI + 1; j < N; j++) if (T[j] <= T[j - 1]) T[j] = +(T[j - 1] + .05).toFixed(2);
-  tapI++; applySync();
+  ev.preventDefault(); if (!clock.playing) return;
+  const v = clock.t - .12 - OFF; let best = -1, bd = 2.5;
+  for (let i = 0; i < N; i++) { const d = Math.abs(T[i] - v); if (d < bd) { bd = d; best = i; } }
+  if (best < 0) return;
+  const lo = best ? T[best - 1] + .05 : .05, hi = best < N - 1 ? T[best + 1] - .05 : DUR - .1;
+  T[best] = +clamp(v, lo, hi).toFixed(2); tapI = best + 1; applySync();
 });
 $('#syncStart').addEventListener('click', () => { const now = clock.t - OFF; tapI = 0; while (tapI < N - 1 && T[tapI] < now - .3) tapI++; if (now < 1) tapI = 0; syncUI(); });
 $('#syncReset').addEventListener('click', () => { T = T0.slice(); OFF = 0; tapI = 0; try { localStorage.removeItem('ac_sync_v1'); } catch (e) { /* ignore */ } buildCam(); build(); lastK = -2; hudK = -2; syncUI(); });
