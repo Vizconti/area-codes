@@ -513,8 +513,8 @@ function rng(seed) { let s = (seed * 7919 + 104729) % 233280; return () => { s =
 // ---------------------------------------------------------------- timings
 const T0 = SONG.map(s => s.t);
 let T = T0.slice(), OFF = 0;
-// Bangkok: not an area code, but the one call that leaves the map. LRCLIB puts its line at 0:39.46; the word itself is placed by ear (sync tool).
-const BK0 = 40.75; let BK = BK0;
+// Bangkok: not an area code, but a call that leaves the map. It comes at about 1:40, between 201 and 212 (heard by ear; tune it in the sync tool).
+const BKA = 16, BK0 = 100.0; let BK = BK0;
 const hb = () => BK + OFF;
 function loadSync() {
   try {
@@ -560,7 +560,7 @@ const far = SONG.find(s => s.code === ST.far);
 const v3s = Math.round((ST.v3.t1 + 1.19 - ST.v3.t0) / 5) * 5;
 const BKMI = miles({ lat: 33.749, lon: -84.388 }, { lat: 13.7563, lon: 100.5018 });
 const CAP_BK = [0, 0, `<b>+66</b> is Thailand\u2019s country code. ${fmt(BKMI)} miles from Atlanta, over the Arctic.`];
-function setBkCap() { CAP_BK[0] = hb() + 2.0; CAP_BK[1] = Math.min(hb() + 6.2, ht(6) - .5); }
+function setBkCap() { CAP_BK[0] = hb() + 2.0; CAP_BK[1] = Math.min(hb() + 6.2, ht(BKA + 1) - .5); }
 const CAPS = [
   [4, 10.6, 'One song. <b>43 area codes.</b>'],
   [11.4, 21.6, 'A zone lights up when Ludacris says its code.'],
@@ -568,8 +568,8 @@ const CAPS = [
   [62, 70, '<b>12 codes in.</b> Nothing west of the Mississippi yet.'],
   CAP_BK,
   [71, 79.5, 'Lines start in Atlanta, his home base. Our choice, not the song\u2019s.'],
-  [100, 111, '<b>17 codes</b> so far. All of them east of the Rockies.'],
-  [113, 125, 'The West Coast is still waiting for its call.'],
+  [107, 115.5, '<b>17 codes</b> so far. All of them east of the Rockies.'],
+  [116.5, 126, 'The West Coast is still waiting for its call.'],
   [128, 144, `Coming up: <b>212</b>, then <b>213</b>. Manhattan to downtown L.A., ${fmt(miles(SONG[17], SONG[18]))} miles apart.`],
   [157, 165.5, '<b>19 down,</b> 24 to go.'],
   [166.3, 175.5, `The last verse fits all 24 into about ${v3s} seconds.`],
@@ -1244,11 +1244,11 @@ function tuneBuild() {
     const b = li.querySelectorAll('button');
     b[0].addEventListener('click', () => tunePlay(i)); b[1].addEventListener('click', () => nudge(i, -.25)); b[2].addEventListener('click', () => nudge(i, .25));
     tuneList.appendChild(li); tuneRows.push({ li, tt: li.querySelector('.tt') });
-    if (i === 5) {
+    if (i === BKA) {
       const b2 = document.createElement('li'); b2.className = 'bkrow';
       b2.innerHTML = `<button type="button" class="tb play" aria-label="Play from just before Bangkok">${PLAY_IC}</button><span class="tn"></span><span class="tc">+66</span><span class="tp">Bangkok (not an area code)</span><span class="tt"></span><button type="button" class="tb" aria-label="Bangkok earlier by a quarter second">&minus;&frac14;</button><button type="button" class="tb" aria-label="Bangkok later by a quarter second">+&frac14;</button>`;
       const bb = b2.querySelectorAll('button');
-      bb[0].addEventListener('click', () => tunePlayAt(hb())); bb[1].addEventListener('click', () => { BK = +clamp(BK - .25, ht(5) + .05, ht(6) - .05).toFixed(2); applySync(); }); bb[2].addEventListener('click', () => { BK = +clamp(BK + .25, ht(5) + .05, ht(6) - .05).toFixed(2); applySync(); });
+      bb[0].addEventListener('click', () => tunePlayAt(hb())); bb[1].addEventListener('click', () => { BK = +clamp(BK - .25, ht(BKA) + .05, ht(BKA + 1) - .05).toFixed(2); applySync(); }); bb[2].addEventListener('click', () => { BK = +clamp(BK + .25, ht(BKA) + .05, ht(BKA + 1) - .05).toFixed(2); applySync(); });
       tuneList.appendChild(b2); bkTT = b2.querySelector('.tt');
     }
   });
