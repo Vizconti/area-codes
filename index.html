@@ -277,6 +277,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .about-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
   .chips{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 }
+@media (min-width:900px) and (max-height:800px){.title .bling{font-size:calc(40px * var(--tsz))}.themap{font-size:calc(29px * var(--psz))}.top{padding-top:6px}}
 @media (min-width:900px) and (max-height:660px){.tv-screen{height:168px}.phone{height:290px}.lcd{height:92px}.lcd-code{font-size:50px}.keys{margin-top:12px}.keys b{height:29px}}
 @media (max-width:519px){.nav a:not(.by){display:none}.tl-legend span{font-size:0}.tl-legend span::after{content:attr(data-s);font-size:8.5px}}
 @media (max-width:359px){.rig{grid-template-columns:minmax(0,1fr) 104px}.title .bling{font-size:calc(27px * var(--tsz))}}
@@ -616,7 +617,15 @@ let cw = 0, ch = 0, dpr = 1, s0 = 1, mapCy = 0, ui = 1, stars = [];
 let vS = 1, vOx = 0, vOy = 0;          // last map transform, for hit tests
 let warm = 0;
 let goldG, iceG, landG;
+function fitStage() {
+  if (innerWidth < 900) { if (stage.style.height) stage.style.height = ''; return; }
+  const deck = document.querySelector('.deck'), tr = document.querySelector('.transport');
+  const top = deck.getBoundingClientRect().top + scrollY, trH = tr.getBoundingClientRect().height;
+  const h = Math.round(clamp(Math.min(innerHeight - top - trH - 10 - 12, (innerWidth - 432) * .66), 400, 640));
+  if (Math.abs(parseFloat(stage.style.height || 0) - h) > .5) stage.style.height = h + 'px';
+}
 function resize() {
+  fitStage();
   const r = stage.getBoundingClientRect();
   cw = r.width; ch = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
