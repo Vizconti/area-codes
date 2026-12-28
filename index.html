@@ -222,6 +222,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sync .tapbtn{flex:1;padding:18px 12px;font-family:var(--f-display);font-size:38px;line-height:1.2;color:var(--on-accent);border:0;background:var(--accent)}
 .sync .tapbtn small{display:block;font:600 12px/1.4 var(--f-text);letter-spacing:.04em}
 .sync output{font-family:var(--f-lcd);font-size:18px;color:var(--text);min-width:8.5em;text-align:center}
+.sync-more{margin-top:10px}.sync-more summary{cursor:pointer;font-size:13px;color:var(--muted);margin-bottom:10px}
+.tune{display:flex;flex-direction:column;width:100%;max-height:62vh;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:rgba(10,4,26,.78);margin-bottom:10px}
+.tune-head{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;border-bottom:1px solid var(--line);font:600 11px/1.2 var(--f-text);letter-spacing:.14em;text-transform:uppercase;color:var(--accent2)}
+.tune-head button{margin-left:auto;padding:6px 10px;border-radius:10px;border:0;background:var(--accent);color:var(--on-accent);font:600 12px/1.2 var(--f-text);letter-spacing:0;text-transform:none;cursor:pointer}
+.tune-list{position:relative;list-style:none;margin:0;padding:2px 0 6px;overflow-y:auto;flex:1 1 auto;min-height:0;scrollbar-width:thin}
+.tune-list li{display:grid;grid-template-columns:26px 18px 38px minmax(0,1fr) auto 30px 30px;gap:5px;align-items:center;padding:2px 8px 2px 6px;font-size:12.5px;line-height:1.2;color:var(--text)}
+.tune-list li.now{background:rgba(255,207,58,.17);box-shadow:inset 3px 0 0 var(--accent)}
+.tune-list li.vh{grid-template-columns:minmax(0,1fr) auto 30px 30px;margin-top:6px;padding-top:5px;padding-bottom:5px;border-top:1px solid var(--line);font:600 10.5px/1.2 var(--f-text);letter-spacing:.14em;text-transform:uppercase;color:var(--accent2)}
+.tune-list li.vh:first-child{margin-top:0;border-top:0}
+.tune-list .vh small{font:500 11px/1.2 var(--f-text);letter-spacing:0;text-transform:none;color:var(--muted)}
+.tune-list .tn{text-align:right;font-size:10.5px;color:var(--muted)}
+.tune-list .tc{font:20px/1 var(--f-lcd);color:var(--accent)}
+.tune-list .tp{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted)}
+.tune-list .tt{font:12px/1.2 ui-monospace,Menlo,Consolas,monospace;text-align:right;white-space:nowrap}
+.tune-list .tt b{display:block;font-weight:600;font-size:10.5px;color:var(--accent2)}
+.tune .tb{-webkit-appearance:none;appearance:none;width:30px;height:26px;padding:0;border-radius:8px;border:1px solid rgba(185,173,220,.45);background:rgba(255,255,255,.06);color:var(--text);font:600 12px/1 var(--f-text);cursor:pointer}
+.tune .tb:hover{background:rgba(255,207,58,.22)}
+.tune .tb.play{width:26px;border-radius:50%}
+.tune-list .tb.play svg{width:10px;height:10px;fill:currentColor;margin-left:2px}
+.rig .tune{max-height:none;margin:0}
+.syncing .rig .phone{display:none}
 .sync textarea{width:100%;background:#07030F;color:#BDF4FF;border:1px solid var(--muted);border-radius:6px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px}
 
 .foot{max-width:1240px;margin:30px auto 0;padding:18px 14px 30px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);color:var(--text)}
@@ -357,21 +378,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <section class="sync" id="sync" hidden>
   <h2>Sync tool</h2>
-  <p>For tuning the timing by ear. Start the song, then tap the big button each time a code is said. Your taps are saved in this browser and applied at once. To redo one part only, move to just before it, press &ldquo;Restart taps from here&rdquo;, then play.</p>
-  <div class="sync-row">
-    <button type="button" id="syncTap" class="tapbtn">TAP<small id="syncNext">next: 770 (1/43)</small></button>
-  </div>
-  <div class="sync-row">
-    <button type="button" data-n="-0.25">&minus;0.25 s</button><button type="button" data-n="-0.05">&minus;0.05</button>
-    <output id="syncOff">offset 0.00 s</output>
-    <button type="button" data-n="0.05">+0.05</button><button type="button" data-n="0.25">+0.25 s</button>
-  </div>
-  <div class="sync-row">
-    <button type="button" id="syncStart">Restart taps from here</button>
-    <button type="button" id="syncCopy">Copy timings</button>
-    <button type="button" id="syncReset">Reset to default</button>
+  <p>Play the song. When a code lights up early or late, press &minus;&frac14; or +&frac14; on its row, then &#9654;&#xFE0E; to hear it again from two seconds before. A verse row moves the whole verse. Changes are saved in this browser and applied at once. When you are done, press &ldquo;Copy timings&rdquo; and send the result.</p>
+  <div id="tuneHome">
+    <div class="tune" id="tune">
+      <div class="tune-head"><span>Fine-tune</span><button type="button" id="syncCopy">Copy timings</button></div>
+      <ol class="tune-list" id="tuneList"></ol>
+    </div>
   </div>
   <textarea id="syncOut" rows="3" readonly aria-label="Timings"></textarea>
+  <details class="sync-more">
+    <summary>More: tap along, shift everything, reset</summary>
+    <div class="sync-row">
+      <button type="button" id="syncTap" class="tapbtn">TAP<small id="syncNext">next: 770 (1/43)</small></button>
+    </div>
+    <div class="sync-row">
+      <button type="button" data-n="-0.25">&minus;0.25 s</button><button type="button" data-n="-0.05">&minus;0.05</button>
+      <output id="syncOff">offset 0.00 s</output>
+      <button type="button" data-n="0.05">+0.05</button><button type="button" data-n="0.25">+0.25 s</button>
+    </div>
+    <div class="sync-row">
+      <button type="button" id="syncStart">Restart taps from here</button>
+      <button type="button" id="syncReset">Reset to default</button>
+    </div>
+  </details>
 </section>
 
 <section class="tally" id="tally">
@@ -943,7 +972,7 @@ function updateDom(t, st, amb) {
     countN.textContent = pad2(k + 1);
     tickEls.forEach((el, i) => el.classList.toggle('on', i <= k));
     chipEls.forEach((el, i) => { el.classList.toggle('on', i <= k); el.classList.toggle('now', i === k); });
-    lastK = k;
+    lastK = k; if (syncOn) tuneNow(k);
   }
   countN.style.transform = `scale(${(1 + .35 * st.kick).toFixed(3)})`;
   const tt = clamp(t, 0, DUR), sec = Math.floor(tt);
@@ -1106,9 +1135,57 @@ function syncUI() {
   $('#syncOff').textContent = 'offset ' + (OFF >= 0 ? '+' : '') + OFF.toFixed(2) + ' s';
   $('#syncNext').textContent = tapI < N ? `next: ${SONG[tapI].code} (${tapI + 1}/43)` : 'done: 43/43';
   $('#syncOut').value = JSON.stringify({ off: +OFF.toFixed(2), t: T.map(x => +x.toFixed(2)) });
+  tuneVals();
 }
 function applySync() { saveSync(); buildCam(); build(); lastK = -2; hudK = -2; syncUI(); }
-function showSync() { const on = location.hash === '#sync'; syncEl.hidden = !on; if (on) { syncUI(); syncEl.scrollIntoView({ block: 'nearest' }); } }
+// fine-tune list: one row per code, nudged by a quarter second
+const tune = $('#tune'), tuneList = $('#tuneList'), tuneHome = $('#tuneHome'), rigEl = document.querySelector('.rig'), transEl = document.querySelector('.transport');
+const verseOf = i => T0[i] < 60.6 ? 1 : T0[i] < 155.9 ? 2 : 3;
+const fmtT = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+const PLAY_IC = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9 5z"/></svg>';
+let syncOn = false, tuneRows = [];
+function nudge(i, d) { const lo = i ? T[i - 1] + .05 : .05, hi = i < N - 1 ? T[i + 1] - .05 : DUR - .1; T[i] = +clamp(T[i] + d, lo, hi).toFixed(2); applySync(); }
+function shiftVerse(v, d) { for (let i = 0; i < N; i++) if (verseOf(i) === v) T[i] = +(T[i] + d).toFixed(2); applySync(); }
+function tunePlay(i) {
+  if (clock.mode === 'yt' || clock.mode === 'silent') { seek(ht(i) - 2); if (!clock.playing) start(); }
+  else { seek(ht(i) - .5); start('yt'); }
+}
+function tuneBuild() {
+  tuneList.innerHTML = ''; tuneRows = [];
+  SONG.forEach((s, i) => {
+    if (!i || verseOf(i) !== verseOf(i - 1)) {
+      const v = verseOf(i), n = T0.filter((x, j) => verseOf(j) === v).length, h = document.createElement('li'); h.className = 'vh';
+      h.innerHTML = `<span>Verse ${v} <small>${n} codes</small></span><small>whole verse</small><button type="button" class="tb" aria-label="Verse ${v} earlier by a quarter second">&minus;&frac14;</button><button type="button" class="tb" aria-label="Verse ${v} later by a quarter second">+&frac14;</button>`;
+      const b = h.querySelectorAll('button'); b[0].addEventListener('click', () => shiftVerse(v, -.25)); b[1].addEventListener('click', () => shiftVerse(v, .25));
+      tuneList.appendChild(h);
+    }
+    const li = document.createElement('li');
+    li.innerHTML = `<button type="button" class="tb play" aria-label="Play from just before ${s.code}">${PLAY_IC}</button><span class="tn">${s.n}</span><span class="tc">${s.code}</span><span class="tp">${placeOf(s)}</span><span class="tt"></span><button type="button" class="tb" aria-label="${s.code} earlier by a quarter second">&minus;&frac14;</button><button type="button" class="tb" aria-label="${s.code} later by a quarter second">+&frac14;</button>`;
+    const b = li.querySelectorAll('button');
+    b[0].addEventListener('click', () => tunePlay(i)); b[1].addEventListener('click', () => nudge(i, -.25)); b[2].addEventListener('click', () => nudge(i, .25));
+    tuneList.appendChild(li); tuneRows.push({ li, tt: li.querySelector('.tt') });
+  });
+}
+function tuneVals() {
+  tuneRows.forEach((r, i) => { const d = +(T[i] - T0[i]).toFixed(2); r.tt.innerHTML = fmtT(ht(i)) + (d ? `<b>${d > 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}</b>` : ''); });
+}
+function tuneNow(k) {
+  tuneRows.forEach((r, i) => r.li.classList.toggle('now', i === k));
+  const r = tuneRows[k];
+  if (r && clock.playing) tuneList.scrollTo({ top: r.li.offsetTop - tuneList.clientHeight / 2 + r.li.offsetHeight / 2, behavior: RM ? 'auto' : 'smooth' });
+}
+function placeTune() {
+  const wide = syncOn && innerWidth >= 900;
+  document.body.classList.toggle('syncing', wide);
+  if (wide) {
+    if (tune.parentNode !== rigEl) rigEl.appendChild(tune);
+    tune.style.height = '0px';
+    const s = stage.getBoundingClientRect(), tr = transEl.getBoundingClientRect(), tv = document.querySelector('.tv').getBoundingClientRect();
+    tune.style.height = Math.max(240, tr.bottom - s.top - tv.height - 16) + 'px';
+  } else if (tune.parentNode !== tuneHome) { tuneHome.appendChild(tune); tune.style.height = ''; }
+}
+function showSync() { const on = location.hash === '#sync'; syncOn = on; syncEl.hidden = !on; placeTune(); if (on) { syncUI(); tuneNow(lastK); if (innerWidth < 900) syncEl.scrollIntoView({ block: 'nearest' }); else setTimeout(fitView, 80); } }
+window.addEventListener('load', () => { if (syncOn && innerWidth >= 900) setTimeout(fitView, 80); });
 syncEl.querySelectorAll('button[data-n]').forEach(b => b.addEventListener('click', () => { OFF = +(OFF + parseFloat(b.dataset.n)).toFixed(2); applySync(); }));
 $('#syncTap').addEventListener('pointerdown', ev => {
   ev.preventDefault(); if (!clock.playing || tapI >= N) return;
@@ -1127,8 +1204,8 @@ document.addEventListener('keydown', ev => { if (ev.key === ' ' && (ev.target ==
 
 // ---------------------------------------------------------------- go
 if (CFG.noYT) posterNote.textContent = 'Preview: sound is blocked on this page, so the map runs silent.';
-build(); resize(); showSync();
-window.addEventListener('resize', resize);
+build(); tuneBuild(); resize(); showSync();
+window.addEventListener('resize', () => { resize(); placeTune(); });
 if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
 requestAnimationFrame(frame);
