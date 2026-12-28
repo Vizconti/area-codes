@@ -82,6 +82,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stage{position:relative;height:clamp(290px,calc(100vw * .84),440px);margin:0 -12px;overflow:hidden;touch-action:pan-y;background-color:var(--wall-c);background-image:var(--wall)}
 .stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:var(--grain);opacity:var(--grain-o)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bkk{position:absolute;left:50%;top:50%;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transform:translate(-50%,-50%);will-change:transform,opacity;font-size:120px}
+.bkk .bk-num{font-size:1em;line-height:1.05;--halo:#FF4FB0;--fill:linear-gradient(180deg,#FFF6FB 0%,#FF9AD5 45%,#FF4FB0 100%)}
+.bkk .bk-city{margin-top:-.16em;font-family:var(--f-script);font-size:.42em;line-height:1;color:#FFF27A;transform:rotate(-5deg);white-space:nowrap;text-shadow:0 .05em 0 #1A0830,.04em .09em 0 #C2187E,0 0 .3em rgba(255,79,176,.6)}
+.bkk .bk-sub{margin-top:.5em;padding:.32em .8em;border-radius:99px;background:#1A0830;border:2px solid #FF4FB0;font:600 .105em/1 var(--f-text);letter-spacing:.18em;text-transform:uppercase;color:#FFE3F3;white-space:nowrap}
+.tune-list li.bkrow .tc{color:#FF7CC6}
+.tune-list li.bkrow .tp{font-style:italic}
 .flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(70% 70% at 50% 50%,rgba(255,255,255,0) 30%,var(--accent) 100%)}
 
 .hud-code{position:absolute;left:12px;right:10px;top:4px;display:flex;align-items:center;gap:10px;pointer-events:none;opacity:0;will-change:opacity}
@@ -322,6 +328,12 @@ button{font:inherit;color:inherit;cursor:pointer}
       <span>Def Jam South, 2001</span>
     </div>
 
+    <div class="bkk" id="bkk" aria-hidden="true">
+      <span class="bling bk-num" data-t="+66"><span class="f">+66</span></span>
+      <span class="bk-city">Bangkok</span>
+      <span class="bk-sub">International call</span>
+    </div>
+
     <div class="caption" id="caption" role="status" aria-live="polite"></div>
   </section>
 
@@ -436,6 +448,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <ul>
         <li><b>Timing.</b> Each line of the verses has a known start time. Inside a line, the position of each code was first estimated from the rhythm (about two beats apart at roughly 101 beats per minute), then checked by ear against the album track and moved by quarter seconds where needed, mostly in the fast last verse. Expect a quarter of a second of error. <a href="#sync" id="syncLink">The sync tool</a> lets you tune it yourself.</li>
         <li><b>Why Atlanta.</b> The gold lines and the mileage start in Atlanta, Ludacris’s home base. That is a staging choice of this map: the song does not say where the calls come from.</li>
+        <li><b>Bangkok</b> is named too. It is not an area code, so it is not counted among the 43; it gets its own moment instead, under Thailand’s country code, +66.</li>
         <li><b>Outlines are from 2015,</b> not 2001. A few of the 43, such as 504 and 901, were being split while the song was on the radio. The map shows the part that kept the number.</li>
         <li><b>Shared ground.</b> Some codes overlay each other. 972 and 214 cover the same Dallas footprint, 713 and 281 the same Houston one. Those two zones are lit twice and turn from gold to ice.</li>
         <li><b>Small defects in the source file.</b> Downtown Sacramento falls a few miles outside the 916 outline. The other 42 cities sit inside their zone.</li>
@@ -500,10 +513,13 @@ function rng(seed) { let s = (seed * 7919 + 104729) % 233280; return () => { s =
 // ---------------------------------------------------------------- timings
 const T0 = SONG.map(s => s.t);
 let T = T0.slice(), OFF = 0;
+// Bangkok: not an area code, but the one call that leaves the map. LRCLIB puts its line at 0:39.46; the word itself is placed by ear (sync tool).
+const BK0 = 40.75; let BK = BK0;
+const hb = () => BK + OFF;
 function loadSync() {
   try {
     const sv = JSON.parse(localStorage.getItem('ac_sync_v1') || 'null');
-    if (sv) { if (Array.isArray(sv.t) && sv.t.length === N) T = sv.t.map(Number); if (typeof sv.off === 'number') OFF = sv.off; }
+    if (sv) { if (Array.isArray(sv.t) && sv.t.length === N) T = sv.t.map(Number); if (typeof sv.off === 'number') OFF = sv.off; if (typeof sv.bk === 'number' && Math.abs(sv.bk - BK0) < 5) BK = sv.bk; }
   } catch (e) { /* storage may be unavailable */ }
   let fixed = false;
   const raw = T.slice(), off5 = raw.map((x, i) => !isFinite(x) || Math.abs(x - T0[i]) > 5);
@@ -513,7 +529,7 @@ function loadSync() {
   for (let i = 1; i < N; i++) if (T[i] <= T[i - 1]) { T[i] = T0[i]; fixed = true; }
   if (fixed) saveSync();
 }
-function saveSync() { try { localStorage.setItem('ac_sync_v1', JSON.stringify({ off: OFF, t: T })); } catch (e) { /* ignore */ } }
+function saveSync() { try { localStorage.setItem('ac_sync_v1', JSON.stringify({ off: OFF, t: T, bk: BK })); } catch (e) { /* ignore */ } }
 loadSync();
 const ht = i => T[i] + OFF;
 
@@ -542,11 +558,15 @@ function miles(a, b) {
 const nStates = ST.hit_states.filter(s => s !== 'DC').length;
 const far = SONG.find(s => s.code === ST.far);
 const v3s = Math.round((ST.v3.t1 + 1.19 - ST.v3.t0) / 5) * 5;
+const BKMI = miles({ lat: 33.749, lon: -84.388 }, { lat: 13.7563, lon: 100.5018 });
+const CAP_BK = [0, 0, `<b>+66</b> is Thailand\u2019s country code. ${fmt(BKMI)} miles from Atlanta, over the Arctic.`];
+function setBkCap() { CAP_BK[0] = hb() + 2.0; CAP_BK[1] = Math.min(hb() + 6.2, ht(6) - .5); }
 const CAPS = [
   [4, 10.6, 'One song. <b>43 area codes.</b>'],
   [11.4, 21.6, 'A zone lights up when Ludacris says its code.'],
   [28.2, 32.3, 'First two: home. <b>770</b> is Atlanta\u2019s suburbs, <b>404</b> the city.'],
   [62, 70, '<b>12 codes in.</b> Nothing west of the Mississippi yet.'],
+  CAP_BK,
   [71, 79.5, 'Lines start in Atlanta, his home base. Our choice, not the song\u2019s.'],
   [100, 111, '<b>17 codes</b> so far. All of them east of the Rockies.'],
   [113, 125, 'The West Coast is still waiting for its call.'],
@@ -629,6 +649,7 @@ function resize() {
   const r = stage.getBoundingClientRect();
   cw = r.width; ch = r.height; dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  if (bkEl) bkEl.style.fontSize = Math.round(clamp(cw * .17, 64, 150)) + 'px';
   const isWide = cw >= 700, top = ch * (isWide ? 0.225 : 0.255), bot = ch * 0.035;
   s0 = Math.min((cw - 10) / W, (ch - top - bot) / H); mapCy = top + (ch - top - bot) / 2; ui = clamp(cw / 520, .78, 1.55);
   const r0 = rng(7); stars = [];
@@ -827,6 +848,25 @@ function draw(t, amb) {
     ctx.lineWidth = 1 * ui; ctx.strokeStyle = `rgba(${TH.arcCore},${al})`; ctx.stroke();
     if (a < 0) { glow(hx, hy, 14 * ui, .9, TH.arcCore, 3 * ui); }
   }
+  // the international call: Bangkok, out through the top of the map (the great circle leaves Atlanta heading 354 degrees, over the Arctic)
+  const ba = t - hb();
+  if (ba > -.55 && t < 300) {
+    const ex = ax - .11 * (ay + .1 * ch), ey = -.1 * ch, cxp = (ax + ex) / 2 - Math.min(.2 * cw, 150 * ui), cyp = (ay + ey) / 2;
+    const p = ba < 0 ? easeOut((ba + .55) / .55) : 1, hot = ba < 0 ? 1 : Math.exp(-Math.max(ba - .6, 0) * 1.4);
+    let hx = ax, hy = ay, edge = null;
+    ctx.beginPath(); ctx.moveTo(ax, ay);
+    for (let q = 1; q <= 40; q++) {
+      const u = p * q / 40, w = 1 - u, nx = w * w * ax + 2 * w * u * cxp + u * u * ex, ny = w * w * ay + 2 * w * u * cyp + u * u * ey;
+      if (!edge && ny < 0) edge = [hx + (nx - hx) * (hy / (hy - ny || 1)), 0];
+      hx = nx; hy = ny; ctx.lineTo(hx, hy);
+    }
+    ctx.setLineDash([6 * ui, 5 * ui]); ctx.lineDashOffset = RM ? 0 : -amb * 26 * ui;
+    ctx.lineWidth = (1.1 + 2.2 * hot) * ui; ctx.strokeStyle = `rgba(255,79,176,${(.32 + .6 * hot).toFixed(3)})`; ctx.stroke();
+    ctx.lineWidth = (.6 + .8 * hot) * ui; ctx.strokeStyle = `rgba(255,236,250,${(.18 + .7 * hot).toFixed(3)})`; ctx.stroke();
+    ctx.setLineDash([]);
+    if (ba < 0) glow(hx, hy, 16 * ui, .95, '255,160,220', 3.4 * ui);
+    if (edge && ba >= 0 && ba < 1.6) { const e = Math.exp(-ba * 3.2); glow(edge[0], 6 * ui, 70 * ui * (1 + ba), .9 * e, '255,79,176'); if (!RM) star4(edge[0], 8 * ui, 46 * ui * e + 8 * ui, ba * 1.4, e, '#FFF0FA'); }
+  }
   // calls in progress: a light runs down each line
   if (!RM) for (let i = 0; i <= k; i++) {
     if (dAtl[i] < 14 || t - ht(i) < 1.2) continue;
@@ -912,6 +952,7 @@ function draw(t, amb) {
 
 // ---------------------------------------------------------------- DOM hud
 const hudEl = $('#hud'), dg = [...document.querySelectorAll('#digits .gr')], placeEl = $('#place'), milesEl = $('#miles');
+const bkEl = $('#bkk'); let bkPrev = -9;
 const flashEl = $('#flash'), capEl = $('#caption'), creditEl = $('#credit'), countN = $('#countN');
 const lcd = $('#lcd'), lcdCode = $('#lcdCode'), lcdLine = $('#lcdLine'), lcdCount = $('#lcdCount'), phone = $('#phone');
 const keyEls = {}; document.querySelectorAll('#keys b').forEach(b => { keyEls[b.dataset.k] = b; });
@@ -949,7 +990,19 @@ function updateDom(t, st, amb) {
   }
   hudK = k;
   hudEl.style.opacity = vis.toFixed(3);
-  flashEl.style.opacity = (.42 * st.kick * st.kick).toFixed(3);
+  const ba = t - hb(), bkOn = clock.mode !== 'idle' && ba > -.05 && ba < 2.95;
+  let bkFlash = 0;
+  if (bkOn) {
+    const q = RM ? 0 : 1, a = Math.max(ba, 0), sc = (1 + q * 1.25 * Math.exp(-a * 9) * Math.cos(a * 15)) * (1 - .25 * sstep(2.4, 2.95, ba));
+    bkEl.style.opacity = Math.min(clamp((ba + .05) / .1, 0, 1), 1 - sstep(2.45, 2.95, ba)).toFixed(3);
+    bkEl.style.transform = `translate(-50%,-50%) rotate(${(-7 + q * 9 * Math.exp(-a * 6) * Math.sin(a * 13)).toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+    bkFlash = .55 * Math.exp(-a * 5);
+    const sh = q * 7 * ui * Math.exp(-a * 9);
+    cv.style.transform = sh > .3 ? `translate(${(sh * Math.sin(a * 83)).toFixed(1)}px,${(sh * Math.cos(a * 61)).toFixed(1)}px)` : '';
+  } else if (bkEl.style.opacity !== '0') { bkEl.style.opacity = '0'; cv.style.transform = ''; }
+  if (bkOn && ba >= 0 && bkPrev < 0 && clock.playing && !RM) { phone.classList.remove('buzz'); void phone.offsetWidth; phone.classList.add('buzz'); }
+  bkPrev = clock.mode === 'idle' ? -9 : ba;
+  flashEl.style.opacity = Math.max(.42 * st.kick * st.kick, bkFlash).toFixed(3);
 
   // captions and credits
   let ci = -1, co = 0;
@@ -964,7 +1017,12 @@ function updateDom(t, st, amb) {
 
   // phone
   let code = '---', line = 'PRESS PLAY', lit = false, kon = '';
+  const bka = t - hb();
   if (noCall && amb < noCall.until) { code = noCall.code; line = 'NO CALL  ' + noCall.st; }
+  else if (clock.mode !== 'idle' && bka > -.3 && bka < 2.6) {
+    let shown = 0; for (let j = 0; j < 3; j++) { const aj = bka + .3 - j * .1; if (aj >= 0) { shown++; if (j && aj < .18) kon = '6'; } }
+    code = '+66'.slice(0, shown) + '_'.repeat(3 - shown); line = bka < .25 ? 'INTL CALL...' : 'BANGKOK'; lit = bka < 1.5;
+  }
   else if (clock.mode !== 'idle' || k >= 0) {
     if (k < 0) { line = t < 1 ? 'CONNECTING' : 'DIALING' + '.'.repeat(1 + Math.floor(Math.max(t, 0) * 2) % 3); }
     else if (k === N - 1 && age > 4.2) { code = '43'; line = 'ALL CALLED'; }
@@ -1151,10 +1209,10 @@ const syncEl = $('#sync'); let tapI = 0;
 function syncUI() {
   $('#syncOff').textContent = 'offset ' + (OFF >= 0 ? '+' : '') + OFF.toFixed(2) + ' s';
   $('#syncNext').textContent = tapI < N ? `next: ${SONG[tapI].code} (${tapI + 1}/43)` : 'done: 43/43';
-  $('#syncOut').value = JSON.stringify({ off: +OFF.toFixed(2), t: T.map(x => +x.toFixed(2)) });
+  $('#syncOut').value = JSON.stringify({ off: +OFF.toFixed(2), t: T.map(x => +x.toFixed(2)), bk: +BK.toFixed(2) });
   tuneVals();
 }
-function applySync() { saveSync(); buildCam(); build(); lastK = -2; hudK = -2; syncUI(); }
+function applySync() { saveSync(); setBkCap(); buildCam(); build(); lastK = -2; hudK = -2; syncUI(); }
 // fine-tune list: one row per code, nudged by a quarter second
 const tune = $('#tune'), tuneList = $('#tuneList'), tuneHome = $('#tuneHome'), rigEl = document.querySelector('.rig'), transEl = document.querySelector('.transport');
 const verseOf = i => T0[i] < 60.6 ? 1 : T0[i] < 155.9 ? 2 : 3;
@@ -1163,6 +1221,11 @@ const PLAY_IC = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 0l9 5-9
 let syncOn = false, tuneRows = [];
 function nudge(i, d) { const lo = i ? T[i - 1] + .05 : .05, hi = i < N - 1 ? T[i + 1] - .05 : DUR - .1; T[i] = +clamp(T[i] + d, lo, hi).toFixed(2); applySync(); }
 function shiftVerse(v, d) { for (let i = 0; i < N; i++) if (verseOf(i) === v) T[i] = +(T[i] + d).toFixed(2); applySync(); }
+let bkTT = null;
+function tunePlayAt(x) {
+  if (clock.mode === 'yt' || clock.mode === 'silent') { seek(x - 2); if (!clock.playing) start(); }
+  else { seek(x - .5); start('yt'); }
+}
 function tunePlay(i) {
   if (clock.mode === 'yt' || clock.mode === 'silent') { seek(ht(i) - 2); if (!clock.playing) start(); }
   else { seek(ht(i) - .5); start('yt'); }
@@ -1181,10 +1244,18 @@ function tuneBuild() {
     const b = li.querySelectorAll('button');
     b[0].addEventListener('click', () => tunePlay(i)); b[1].addEventListener('click', () => nudge(i, -.25)); b[2].addEventListener('click', () => nudge(i, .25));
     tuneList.appendChild(li); tuneRows.push({ li, tt: li.querySelector('.tt') });
+    if (i === 5) {
+      const b2 = document.createElement('li'); b2.className = 'bkrow';
+      b2.innerHTML = `<button type="button" class="tb play" aria-label="Play from just before Bangkok">${PLAY_IC}</button><span class="tn"></span><span class="tc">+66</span><span class="tp">Bangkok (not an area code)</span><span class="tt"></span><button type="button" class="tb" aria-label="Bangkok earlier by a quarter second">&minus;&frac14;</button><button type="button" class="tb" aria-label="Bangkok later by a quarter second">+&frac14;</button>`;
+      const bb = b2.querySelectorAll('button');
+      bb[0].addEventListener('click', () => tunePlayAt(hb())); bb[1].addEventListener('click', () => { BK = +clamp(BK - .25, ht(5) + .05, ht(6) - .05).toFixed(2); applySync(); }); bb[2].addEventListener('click', () => { BK = +clamp(BK + .25, ht(5) + .05, ht(6) - .05).toFixed(2); applySync(); });
+      tuneList.appendChild(b2); bkTT = b2.querySelector('.tt');
+    }
   });
 }
-tuneList.addEventListener('click', ev => { const b = ev.target.closest('.td'); if (!b) return; const i = +b.dataset.i; T[i] = T0[i]; applySync(); });
+tuneList.addEventListener('click', ev => { const b = ev.target.closest('.td'); if (!b) return; const i = +b.dataset.i; if (i < 0) BK = BK0; else T[i] = T0[i]; applySync(); });
 function tuneVals() {
+  if (bkTT) { const d = +(BK - BK0).toFixed(2); bkTT.innerHTML = fmtT(hb()) + (d ? `<button type="button" class="td" data-i="-1" title="Back to the default time">${d > 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}</button>` : ''); }
   tuneRows.forEach((r, i) => { const d = +(T[i] - T0[i]).toFixed(2); r.tt.innerHTML = fmtT(ht(i)) + (d ? `<button type="button" class="td" data-i="${i}" title="Back to the default time">${d > 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}</button>` : ''); });
 }
 function tuneNow(k) {
@@ -1214,7 +1285,7 @@ $('#syncTap').addEventListener('pointerdown', ev => {
   T[best] = +clamp(v, lo, hi).toFixed(2); tapI = best + 1; applySync();
 });
 $('#syncStart').addEventListener('click', () => { const now = clock.t - OFF; tapI = 0; while (tapI < N - 1 && T[tapI] < now - .3) tapI++; if (now < 1) tapI = 0; syncUI(); });
-$('#syncReset').addEventListener('click', () => { T = T0.slice(); OFF = 0; tapI = 0; try { localStorage.removeItem('ac_sync_v1'); } catch (e) { /* ignore */ } buildCam(); build(); lastK = -2; hudK = -2; syncUI(); });
+$('#syncReset').addEventListener('click', () => { T = T0.slice(); OFF = 0; BK = BK0; tapI = 0; try { localStorage.removeItem('ac_sync_v1'); } catch (e) { /* ignore */ } buildCam(); build(); lastK = -2; hudK = -2; syncUI(); });
 $('#syncCopy').addEventListener('click', () => {
   const ta = $('#syncOut'); ta.focus(); ta.select();
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => { $('#syncCopy').textContent = 'Copied'; }).catch(() => { $('#syncCopy').textContent = 'Select and copy'; });
@@ -1224,7 +1295,7 @@ document.addEventListener('keydown', ev => { if (ev.key === ' ' && (ev.target ==
 
 // ---------------------------------------------------------------- go
 if (CFG.noYT) posterNote.textContent = 'Preview: sound is blocked on this page, so the map runs silent.';
-build(); tuneBuild(); resize(); showSync();
+setBkCap(); build(); tuneBuild(); resize(); showSync();
 window.addEventListener('resize', () => { resize(); placeTune(); });
 if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
