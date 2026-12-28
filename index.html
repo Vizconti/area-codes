@@ -237,7 +237,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .title .bling{font-size:calc(50px * var(--tsz))}.themap{font-size:calc(36px * var(--psz))}
   .kicker{font-size:11px}.nav{font-size:13px;gap:18px}
   .deck{grid-template-columns:minmax(0,1fr) 372px;grid-template-areas:"stage rig" "transport rig";column-gap:20px;padding:0 20px;align-items:start}
-  .stage{grid-area:stage;margin:0;height:clamp(420px,calc((100vw - 432px) * .66),640px);border-radius:10px}
+  .stage{grid-area:stage;margin:0;height:clamp(400px,min(calc((100vw - 432px) * .66),calc(100vh - 84px),calc(100svh - 84px)),640px);border-radius:10px}
   .rig{grid-area:rig;grid-template-columns:1fr;gap:16px;justify-items:center}
   .tv{width:100%}.tv-screen{height:204px}
   .phone{width:168px;height:318px;padding:13px 13px 16px}
@@ -255,6 +255,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   .about-cols{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
   .chips{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
 }
+@media (min-width:900px) and (max-height:660px){.tv-screen{height:168px}.phone{height:290px}.lcd{height:92px}.lcd-code{font-size:50px}.keys{margin-top:12px}.keys b{height:29px}}
 @media (max-width:519px){.nav a:not(.by){display:none}.tl-legend span{font-size:0}.tl-legend span::after{content:attr(data-s);font-size:8.5px}}
 @media (max-width:359px){.rig{grid-template-columns:minmax(0,1fr) 104px}.title .bling{font-size:calc(27px * var(--tsz))}}
 
@@ -356,7 +357,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <section class="sync" id="sync" hidden>
   <h2>Sync tool</h2>
-  <p>For tuning the timing by ear. Start the song, then tap the big button each time a code is said. Your taps are saved in this browser and applied at once.</p>
+  <p>For tuning the timing by ear. Start the song, then tap the big button each time a code is said. Your taps are saved in this browser and applied at once. To redo one part only, move to just before it, press &ldquo;Restart taps from here&rdquo;, then play.</p>
   <div class="sync-row">
     <button type="button" id="syncTap" class="tapbtn">TAP<small id="syncNext">next: 770 (1/43)</small></button>
   </div>
@@ -366,7 +367,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button type="button" data-n="0.05">+0.05</button><button type="button" data-n="0.25">+0.25 s</button>
   </div>
   <div class="sync-row">
-    <button type="button" id="syncStart">Restart taps</button>
+    <button type="button" id="syncStart">Restart taps from here</button>
     <button type="button" id="syncCopy">Copy timings</button>
     <button type="button" id="syncReset">Reset to default</button>
   </div>
@@ -990,7 +991,13 @@ function makePlayer(startAt) {
   });
 }
 let starting = false;
+function fitView() {
+  if (innerWidth < 900) return;
+  const d = document.querySelector('.deck').getBoundingClientRect();
+  if (d.top < 0 || d.bottom > innerHeight) window.scrollTo({ top: scrollY + d.top - Math.max(4, (innerHeight - d.height) / 2), behavior: RM ? 'auto' : 'smooth' });
+}
 function start(pref) {
+  fitView();
   if (clock.mode === 'silent') { setPlaying(!clock.playing); if (clock.t >= DUR) clock.t = 0; return; }
   if (clock.mode === 'yt') { if (player && ytReady) { clock.playing ? player.pauseVideo() : player.playVideo(); } return; }
   if (starting) return;
@@ -1109,7 +1116,7 @@ $('#syncTap').addEventListener('pointerdown', ev => {
   for (let j = tapI + 1; j < N; j++) if (T[j] <= T[j - 1]) T[j] = +(T[j - 1] + .05).toFixed(2);
   tapI++; applySync();
 });
-$('#syncStart').addEventListener('click', () => { tapI = 0; syncUI(); });
+$('#syncStart').addEventListener('click', () => { const now = clock.t - OFF; tapI = 0; while (tapI < N - 1 && T[tapI] < now - .3) tapI++; if (now < 1) tapI = 0; syncUI(); });
 $('#syncReset').addEventListener('click', () => { T = T0.slice(); OFF = 0; tapI = 0; try { localStorage.removeItem('ac_sync_v1'); } catch (e) { /* ignore */ } buildCam(); build(); lastK = -2; hudK = -2; syncUI(); });
 $('#syncCopy').addEventListener('click', () => {
   const ta = $('#syncOut'); ta.focus(); ta.select();
